@@ -1,45 +1,420 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Website Pertama Saya!</title>
+    <title>Interactive Integration Calculator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
     <style>
         body {
-            font-family: 'Arial', sans-serif;
-            background-color: #f0f2f5;
-            text-align: center;
-            padding: 50px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f7fb;
+            color: #333;
         }
-        .kad {
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        .sidebar {
             background: white;
-            padding: 30px;
-            border-radius: 15px;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-            display: inline-block;
-            max-width: 400px;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
         }
-        h1 { color: #333; }
-        p { color: #666; font-size: 18px; }
-        .butang {
-            background-color: #007bff;
-            color: white;
-            padding: 10px 20px;
-            text-decoration: none;
-            border-radius: 5px;
-            display: inline-block;
-            margin-top: 15px;
+        .graph-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            position: relative;
+            min-height: 500px;
+        }
+        h2 {
+            margin-top: 0;
+            font-size: 1.4rem;
+            color: #1e293b;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #475569;
+        }
+        input[type="text"], select {
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input[type="text"]:focus, select:focus {
+            border-color: #3b82f6;
+        }
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+        .slider-val {
+            font-weight: bold;
+            color: #2563eb;
+        }
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+        .results {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #3b82f6;
+        }
+        .results p {
+            margin: 8px 0;
+            font-size: 0.95rem;
+        }
+        .error {
+            color: #dc2626;
+            font-size: 0.85rem;
+            margin-top: 4px;
+            display: none;
         }
     </style>
 </head>
 <body>
 
-    <div class="kad">
-        <h1>Hello Dunia! 👋</h1>
-        <p>Ini adalah website pertama saya yang dihoskan menggunakan <strong>GitHub Pages</strong>.</p>
-        <p>Dipandu oleh tutor AI saya.</p>
-        <a href="#" class="butang">Klik Saya!</a>
+<div class="container">
+    <div class="sidebar">
+        <h2>Controls</h2>
+        
+        <div class="input-group">
+            <label for="functionInput">Function f(x)</label>
+            <input type="text" id="functionInput" value="x^2 - 2x + 1">
+            <div id="errorMsg" class="error">Invalid math expression</div>
+        </div>
+
+        <div class="input-group">
+            <label for="sumType">Approximation Type</label>
+            <select id="sumType">
+                <option value="left">Left Riemann Sum</option>
+                <option value="right">Right Riemann Sum</option>
+                <option value="midpoint">Midpoint Riemann Sum</option>
+                <option value="trapezoid">Trapezoidal Rule</option>
+            </select>
+        </div>
+
+        <div class="slider-group">
+            <div class="slider-header">
+                <label for="sliderA">Lower Bound (a)</label>
+                <span class="slider-val" id="valA">0</span>
+            </div>
+            <input type="range" id="sliderA" min="-5" max="5" step="0.1" value="0">
+        </div>
+
+        <div class="slider-group">
+            <div class="slider-header">
+                <label for="sliderB">Upper Bound (b)</label>
+                <span class="slider-val" id="valB">3</span>
+            </div>
+            <input type="range" id="sliderB" min="-5" max="5" step="0.1" value="3">
+        </div>
+
+        <div class="slider-group">
+            <div class="slider-header">
+                <label for="sliderN">Subintervals (n)</label>
+                <span class="slider-val" id="valN">6</span>
+            </div>
+            <input type="range" id="sliderN" min="1" max="50" step="1" value="6">
+        </div>
+
+        <div class="results">
+            <p><strong>Approximate Area:</strong> <span id="approxArea">0.0000</span></p>
+            <p><strong>Exact Integral:</strong> <span id="exactArea">0.0000</span></p>
+        </div>
     </div>
+
+    <div class="graph-container">
+        <canvas id="myChart"></canvas>
+    </div>
+</div>
+
+<script>
+    // Elements DOM elements references
+    const functionInput = document.getElementById('functionInput');
+    const sumTypeSelect = document.getElementById('sumType');
+    const sliderA = document.getElementById('sliderA');
+    const sliderB = document.getElementById('sliderB');
+    const sliderN = document.getElementById('sliderN');
+    const valA = document.getElementById('valA');
+    const valB = document.getElementById('valB');
+    const valN = document.getElementById('valN');
+    const approxAreaText = document.getElementById('approxArea');
+    const exactAreaText = document.getElementById('exactArea');
+    const errorMsg = document.getElementById('errorMsg');
+
+    let chart;
+
+    // Helper: Safely parse and evaluate expression
+    function evaluateFunction(expr, xValue) {
+        try {
+            const compiled = math.compile(expr);
+            return compiled.evaluate({x: xValue});
+        } catch (e) {
+            return NaN;
+        }
+    }
+
+    // Numerical integration using Simpson's/highly fine Riemann rule for "Exact" representation
+    function getExactIntegral(expr, a, b) {
+        const steps = 1000;
+        const dx = (b - a) / steps;
+        let sum = 0;
+        for (let i = 0; i < steps; i++) {
+            const x = a + i * dx + dx / 2;
+            const y = evaluateFunction(expr, x);
+            if (!isNaN(y)) sum += y * dx;
+        }
+        return sum;
+    }
+
+    // Initialize/Update calculation and UI loop
+    function updateCalculator() {
+        const expr = functionInput.value;
+        
+        // Validate expression
+        try {
+            math.parse(expr).compile();
+            errorMsg.style.display = 'none';
+        } catch(e) {
+            errorMsg.style.display = 'block';
+            return;
+        }
+
+        let a = parseFloat(sliderA.value);
+        let b = parseFloat(sliderB.value);
+        const n = parseInt(sliderN.value);
+        const type = sumTypeSelect.value;
+
+        // Visual Slider Text Updates
+        valA.innerText = a.toFixed(1);
+        valB.innerText = b.toFixed(1);
+        valN.innerText = n;
+
+        // Ensure proper left-to-right math direction handling
+        let inverted = false;
+        if (a > b) {
+            let temp = a; a = b; b = temp;
+            inverted = true;
+        }
+
+        const dx = (b - a) / n;
+        let approxArea = 0;
+
+        // Arrays to build graph datasets
+        let mainCurvePoints = [];
+        let polygonDatasets = []; // Store custom boxes or trapezoids 
+
+        // 1. Generate Overall Main Function Curve for rendering
+        // View window padding
+        const viewMinX = Math.min(a, -5) - 1;
+        const viewMaxX = Math.max(b, 5) + 1;
+        const stepSize = (viewMaxX - viewMinX) / 200;
+
+        for (let x = viewMinX; x <= viewMaxX; x += stepSize) {
+            let y = evaluateFunction(expr, x);
+            if (!isNaN(y)) mainCurvePoints.push({x: x, y: y});
+        }
+
+        // 2. Loop to build visual integration bins and aggregate integration value
+        for (let i = 0; i < n; i++) {
+            const xLeft = a + i * dx;
+            const xRight = xLeft + dx;
+            let xEval = xLeft; // Default placeholder
+            let yEval = 0;
+
+            if (type === 'left') {
+                xEval = xLeft;
+                yEval = evaluateFunction(expr, xEval);
+                approxArea += yEval * dx;
+
+                polygonDatasets.push({
+                    label: '',
+                    data: [
+                        {x: xLeft, y: 0},
+                        {x: xLeft, y: yEval},
+                        {x: xRight, y: yEval},
+                        {x: xRight, y: 0}
+                    ],
+                    borderColor: 'rgba(59, 130, 246, 0.7)',
+                    backgroundColor: 'rgba(59, 130, 246, 0.25)',
+                    fill: true,
+                    showLine: true,
+                    pointRadius: 0,
+                    borderWidth: 1.5
+                });
+            } 
+            else if (type === 'right') {
+                xEval = xRight;
+                yEval = evaluateFunction(expr, xEval);
+                approxArea += yEval * dx;
+
+                polygonDatasets.push({
+                    label: '',
+                    data: [
+                        {x: xLeft, y: 0},
+                        {x: xLeft, y: yEval},
+                        {x: xRight, y: yEval},
+                        {x: xRight, y: 0}
+                    ],
+                    borderColor: 'rgba(59, 130, 246, 0.7)',
+                    backgroundColor: 'rgba(59, 130, 246, 0.25)',
+                    fill: true,
+                    showLine: true,
+                    pointRadius: 0,
+                    borderWidth: 1.5
+                });
+            } 
+            else if (type === 'midpoint') {
+                xEval = xLeft + (dx / 2);
+                yEval = evaluateFunction(expr, xEval);
+                approxArea += yEval * dx;
+
+                polygonDatasets.push({
+                    label: '',
+                    data: [
+                        {x: xLeft, y: 0},
+                        {x: xLeft, y: yEval},
+                        {x: xRight, y: yEval},
+                        {x: xRight, y: 0}
+                    ],
+                    borderColor: 'rgba(59, 130, 246, 0.7)',
+                    backgroundColor: 'rgba(59, 130, 246, 0.25)',
+                    fill: true,
+                    showLine: true,
+                    pointRadius: 0,
+                    borderWidth: 1.5
+                });
+            } 
+            else if (type === 'trapezoid') {
+                const yLeft = evaluateFunction(expr, xLeft);
+                const yRight = evaluateFunction(expr, xRight);
+                approxArea += ((yLeft + yRight) / 2) * dx;
+
+                polygonDatasets.push({
+                    label: '',
+                    data: [
+                        {x: xLeft, y: 0},
+                        {x: xLeft, y: yLeft},
+                        {x: xRight, y: yRight},
+                        {x: xRight, y: 0}
+                    ],
+                    borderColor: 'rgba(16, 185, 129, 0.7)',
+                    backgroundColor: 'rgba(16, 185, 129, 0.25)',
+                    fill: true,
+                    showLine: true,
+                    pointRadius: 0,
+                    borderWidth: 1.5
+                });
+            }
+        }
+
+        let exactArea = getExactIntegral(expr, a, b);
+
+        // Account for inversion if lower bound was positioned higher than upper bound slider
+        if (inverted) {
+            approxArea = -approxArea;
+            exactArea = -exactArea;
+        }
+
+        // Display results text
+        approxAreaText.innerText = approxArea.toFixed(4);
+        exactAreaText.innerText = exactArea.toFixed(4);
+
+        // 3. Chart Rendering Engine Structure Assembly
+        const datasets = [
+            {
+                label: `f(x) = ${expr}`,
+                data: mainCurvePoints,
+                borderColor: '#1e293b',
+                borderWidth: 3,
+                fill: false,
+                pointRadius: 0,
+                order: 1
+            },
+            ...polygonDatasets
+        ];
+
+        if (chart) {
+            chart.data.datasets = datasets;
+            chart.update('none'); // Update smoothly without choppy full resets
+        } else {
+            const ctx = document.getElementById('myChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                // Filter out the subinterval boxes so they don't clog up the chart description labels
+                                filter: (item) => item.text !== ""
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            min: viewMinX,
+                            max: viewMaxX,
+                            grid: { color: '#e2e8f0' }
+                        },
+                        y: {
+                            type: 'linear',
+                            grid: { color: '#e2e8f0' }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    // Attach interaction listeners to controls
+    [functionInput, sumTypeSelect, sliderA, sliderB, sliderN].forEach(element => {
+        element.addEventListener('input', updateCalculator);
+    });
+
+    // Run core calculations on startup
+    updateCalculator();
+</script>
 
 </body>
 </html>
